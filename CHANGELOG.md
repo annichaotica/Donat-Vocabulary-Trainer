@@ -14,6 +14,42 @@ Eintrag wiederfindet.
 
 ---
 
+## Unveröffentlicht
+
+### In welchem Lehrwerk stecke ich gerade?
+
+»Ich kam aus dem Griechischen, wollte sehen, ob der Farbmodus schon
+da ist, und war auf einmal im Spanisch für Kathi.« Drei Dinge trafen
+zusammen:
+
+- Die gewählte Sammlung wird **im Browser gemerkt**. Gesetzt hat sie
+  der letzte Knopf, den man irgendwo gedrückt hat — das kann vorgestern
+  gewesen sein.
+- Die Karten darunter sagten **»diese Sammlung«**. Ein hinweisendes
+  Fürwort ohne Bezug: auf der Seite stand nirgends, welche.
+- **Wechseln ging von hier aus nicht.** Der Weg führte zurück über die
+  Übersicht, und wer schon zu lesen glaubt, was er sucht, geht ihn nicht.
+
+Jetzt steht oben ein Wähler. Er nennt den Namen, wem die Sammlung
+gehört, die Sprache und die Zahl der Wörter, zeigt ihre Farbe —
+dieselbe wie die Kante der Kopfzeile — und lässt wechseln, ohne die
+Seite zu verlassen. Die Überschrift darunter heißt jetzt **»Was
+»Französisch, Grundwortschatz« abfragt«**.
+
+**Und die Verwechslung selbst wird benannt.** »Spanisch für Kathi«
+war keine fremde Sammlung, sondern eine eigene, die für jemand
+anderen gepflegt wird. Genau daran ist sie entstanden. Die Zeile sagt
+deshalb »Deine Sammlung · Spanisch · 240 Wörter · freigegeben an
+Kathi«, und fremde Sammlungen stehen im Wähler unter einer eigenen
+Überschrift, mit dem Namen ihres Besitzers.
+
+Beim Wechsel werden **nur die drei sammlungsgebundenen Karten** neu
+gebaut. Wer unten ein Tagesziel eingetippt und noch nicht gespeichert
+hat, verliert es nicht — dieselbe Lehre wie beim Speichern-Knopf, der
+einmal die ganze Seite neu aufbaute.
+
+---
+
 ## 0.2.0 — 5.12.2026
 
 Fünf Änderungen und zwei Abhängigkeitsrunden. Die wichtigste ist

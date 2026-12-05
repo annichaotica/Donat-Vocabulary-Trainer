@@ -4,7 +4,7 @@
 import { api } from './api.js';
 import { datumText, h, leeren, meldung, zahl, tun } from './hilfen.js';
 import { stammdaten } from './stammdaten.js';
-import { zustand, darstellungSetzen,
+import { zustand, merken, darstellungSetzen,
          farbstimmungSetzen } from './zustand.js';
 
 /** Eine einzelne Karte neu zeichnen — nicht die ganze Seite.
@@ -42,30 +42,27 @@ export async function zeichnen(behaelter) {
     h('button', { onclick: () => { location.hash = '#/hilfe'; } },
       'Anleitung — Lernen und Chatprogramm anschließen')));
 
-  if (zustand.sammlungId) {
-    // Das Lehrwerk ZUERST. Es stand hinter »Was diese Sammlung abfragt«,
-    // und das sind sechsundzwanzig Ankreuzfelder — die Karte begann bei
-    // Pixel 1942 einer 6600 Pixel hohen Seite. »Jetzt muss ich fragen,
-    // wo ich eine Lektionsnummer eintragen soll«: zu Recht. Das
-    // Alltägliche gehört nach oben, das selten Gebrauchte darunter.
-    const lehrgangskarte = await teilLehrgang(behaelter);
-    el.append(lehrgangskarte);
-    el.append(await teilSammlung(behaelter));
-    // #/einstellungen/lehrgang springt gleich hierher — der Weg von der
-    // Sammlungskarte soll nicht durchs Scrollen führen. Mit dem
-    // Element in der Hand, nicht über getElementById: die Karte
-    // entsteht hier, eine Suche danach wäre ein Umweg über das
-    // Dokument und bräuchte eine Kennung, die sonst niemand nutzt.
-    if ((location.hash || '').endsWith('/lehrgang')) {
-      requestAnimationFrame(
-        () => lehrgangskarte.scrollIntoView({ block: 'start' }));
-    }
-  } else {
-    el.append(h('p', { class: 'leise',
-      text: 'Keine Sammlung gewählt — die Einstellungen zu Formgruppen und '
-          + 'Aufgabentypen gelten je Sammlung. Über die Übersicht eine auswählen.' }));
+  const [sammlungen, leute, sprachen] = await Promise.all([
+    api.sammlungen(zustand.benutzerId), api.benutzer(),
+    stammdaten.sprachen(),
+  ]);
+  // Eine gemerkte Sammlung, die dieses Profil nicht mehr sehen darf,
+  // wird hier verworfen und nicht unten in jeder Karte abgefangen.
+  if (zustand.sammlungId
+      && !sammlungen.some((s) => s.id === zustand.sammlungId)) {
+    merken({ sammlungId: null, lektionId: null });
   }
-  if (zustand.sammlungId) el.append(await teilZugriff(behaelter));
+
+  // Drei der Karten hängen an der Sammlung, der Rest am Profil. Sie
+  // stehen in einem eigenen Behälter, damit ein Wechsel der Sammlung
+  // nur sie neu baut: wer unten ein Tagesziel eingetippt und noch
+  // nicht gespeichert hat, soll es nicht durch einen Blick in ein
+  // anderes Lehrwerk verlieren.
+  const gebunden = h('div');
+  el.append(teilWahl(behaelter, sammlungen, leute, sprachen, gebunden));
+  el.append(gebunden);
+  await gebundeneKarten(behaelter, gebunden);
+
   el.append(await teilLernen(behaelter));
   el.append(await teilDarstellung(behaelter));
   el.append(await teilLegasthenie(behaelter));
@@ -373,6 +370,155 @@ async function teilLehrgang(behaelter) {
 }
 
 
+/* --------------------------------------------- Welche Sammlung ist gemeint */
+
+/** Die sammlungsgebundenen Karten — in ihren eigenen Behälter.
+ *
+ * Reihenfolge wie bisher: das Lehrwerk ZUERST. Es stand einmal hinter
+ * »Was diese Sammlung abfragt«, und das sind sechsundzwanzig
+ * Ankreuzfelder — die Karte begann bei Pixel 1942 einer 6600 Pixel
+ * hohen Seite. »Jetzt muss ich fragen, wo ich eine Lektionsnummer
+ * eintragen soll«: zu Recht. Das Alltägliche gehört nach oben.
+ */
+async function gebundeneKarten(behaelter, ziel) {
+  const el = leeren(ziel);
+  if (!zustand.sammlungId) {
+    el.append(h('p', { class: 'leise',
+      text: 'Noch keine Sammlung gewählt — oben eine aussuchen. Formgruppen, '
+          + 'Aufgabentypen und der Stand im Lehrwerk gelten je Sammlung.' }));
+    return;
+  }
+  const lehrgangskarte = await teilLehrgang(behaelter);
+  el.append(lehrgangskarte);
+  el.append(await teilSammlung(behaelter));
+  el.append(await teilZugriff(behaelter));
+  // #/einstellungen/lehrgang springt gleich hierher — der Weg von der
+  // Sammlungskarte soll nicht durchs Scrollen führen. Mit dem Element
+  // in der Hand, nicht über getElementById: die Karte entsteht hier,
+  // eine Suche danach wäre ein Umweg über das Dokument und bräuchte
+  // eine Kennung, die sonst niemand nutzt.
+  if ((location.hash || '').endsWith('/lehrgang')) {
+    requestAnimationFrame(
+      () => lehrgangskarte.scrollIntoView({ block: 'start' }));
+  }
+}
+
+/** Der Wähler — und vor allem: die Antwort auf »worin stecke ich?«
+ *
+ * »Die Wahl, in welchem Lehrwerk man sich gerade befindet, ist super
+ * uneindeutig; ich kam aus dem Griechischen und war auf einmal im
+ * Spanisch für Kathi.« Drei Dinge trafen zusammen:
+ *
+ *  - Die Sammlung wird im Browser GEMERKT. Gesetzt hat sie der letzte
+ *    Knopf, den man irgendwo gedrückt hat — das kann vorgestern
+ *    gewesen sein.
+ *  - Die Karten darunter sagten »diese Sammlung«. Ein hinweisendes
+ *    Fürwort ohne Bezug: auf der Seite stand nirgends, welche.
+ *  - Von hier aus ließ sie sich nicht wechseln. Der Weg führte zurück
+ *    über die Übersicht, und wer schon zu lesen glaubt, was er sucht,
+ *    geht ihn nicht.
+ *
+ * Deshalb nennt die Karte den Namen, wem die Sammlung gehört und in
+ * welcher Sprache sie ist, zeigt ihre Farbe (dieselbe wie die Kante
+ * der Kopfzeile) und lässt wechseln, ohne die Seite zu verlassen.
+ */
+function teilWahl(behaelter, sammlungen, leute, sprachen, gebunden) {
+  const kasten = h('div', { class: 'karte' });
+  kasten.append(h('h2', { style: 'margin-top:0',
+                          text: 'Welche Sammlung wird hier eingestellt?' }));
+
+  if (!sammlungen.length) {
+    kasten.append(h('p', { class: 'leise',
+      text: 'Noch keine Sammlung vorhanden.' }));
+    kasten.append(h('p', { style: 'margin-bottom:0' },
+      h('button', { class: 'wichtig',
+        onclick: () => { location.hash = '#/uebersicht'; } },
+        'Sammlung anlegen')));
+    return kasten;
+  }
+
+  const name = (id) => (leute.find((p) => p.id === id) || {}).name || 'jemandem';
+  const beschriften = (s) => (s.eigen
+    ? s.name
+    : `${s.name} — gehört ${name(s.besitzer_id)}`);
+
+  const eigene = sammlungen.filter((s) => s.eigen);
+  const fremde = sammlungen.filter((s) => !s.eigen);
+  // Erst wenn es beides gibt, sagt eine Gruppenüberschrift etwas. Bei
+  // nur eigenen Sammlungen wäre »Meine« eine Zeile, die nichts trennt.
+  const auswahl = (fremde.length && eigene.length)
+    ? [h('optgroup', { label: 'Meine Sammlungen' },
+        eigene.map((s) => h('option', { value: String(s.id), text: s.name }))),
+       h('optgroup', { label: 'Mir freigegeben' },
+        fremde.map((s) => h('option', { value: String(s.id),
+                                        text: beschriften(s) })))]
+    : sammlungen.map((s) => h('option', { value: String(s.id),
+                                          text: beschriften(s) }));
+
+  const wahl = h('select', { id: 'sammlungswahl' },
+    // Ohne gewählte Sammlung braucht es einen Eintrag, der nichts
+    // behauptet. Steht nur dann da: sonst wäre er ein Weg, die
+    // Einstellungen unter sich wegzuziehen.
+    !zustand.sammlungId
+      && h('option', { value: '', text: '— bitte wählen —' }),
+    auswahl);
+  if (zustand.sammlungId) wahl.value = String(zustand.sammlungId);
+
+  const punkt = h('span', { class: 'sammlungspunkt' });
+  const zeile = h('p', { class: 'leise', style: 'margin-bottom:0' });
+
+  const beschreiben = () => {
+    const s = sammlungen.find((x) => x.id === zustand.sammlungId);
+    punkt.style.background = (s && s.farbe_wirksam) || 'transparent';
+    punkt.hidden = !s;
+    leeren(zeile);
+    if (!s) return;
+    // Die Sprachen kommen mitgeladen und nicht über
+    // `stammdaten.sprache()`: das ist asynchron, und eine Zeile, die
+    // sich beim Umschalten erst einen Wimpernschlag später füllt,
+    // flackert.
+    const sprache = (sprachen.find((x) => x.code === s.sprache)
+                     || { name: s.sprache }).name;
+    zeile.append(
+      s.eigen ? 'Deine Sammlung' : `Gehört ${name(s.besitzer_id)}`,
+      ` · ${sprache} · `,
+      // zahl() setzt eine Dezimalstelle — »0,0 Wörter« ist keine Zahl,
+      // die jemand so sagt. Wörter sind ganze.
+      `${(s.lexeme || 0).toLocaleString('de-DE')} Wörter`,
+      // Die eigene Sammlung, die man für jemand anderen pflegt, war
+      // genau die Verwechslung. Also hier benennen, nicht erst in der
+      // Zugriffskarte weiter unten.
+      s.eigen && s.freigegeben_an ? ` · freigegeben an ${s.freigegeben_an}` : '');
+  };
+  beschreiben();
+
+  wahl.addEventListener('change', async () => {
+    const id = wahl.value ? Number(wahl.value) : null;
+    // Die Lektion gehört zur alten Sammlung — in der neuen gibt es
+    // ihre Kennung nicht.
+    merken({ sammlungId: id, lektionId: null });
+    // »— bitte wählen —« ist eine Frage, keine Antwort. Sobald eine
+    // Sammlung steht, verschwindet er: sonst bliebe ein Eintrag
+    // stehen, der die Einstellungen darunter wieder wegzieht.
+    if (id) {
+      const leer = [...wahl.options].find((o) => o.value === '');
+      if (leer) leer.remove();
+    }
+    beschreiben();
+    // Die Kopfzeile zeigt Namen und Farbe der Sammlung. Sie lebt in
+    // app.js, und app.js lädt diese Ansicht — ein Import zurück wäre
+    // ein Kreis. Ein Ereignis am Dokument ist der kurze Weg.
+    document.dispatchEvent(new CustomEvent('sammlung-gewechselt'));
+    await gebundeneKarten(behaelter, gebunden);
+  });
+
+  kasten.append(h('p', { style: 'display:flex;align-items:center;gap:.5rem' },
+    punkt, wahl));
+  kasten.append(zeile);
+  return kasten;
+}
+
+
 /* ------------------------------------------------- Sammlung: was abfragen */
 
 async function teilSammlung(behaelter) {
@@ -385,7 +531,12 @@ async function teilSammlung(behaelter) {
   const gewaehlteTypen = new Set(einstellungen.typen);
 
   const kasten = h('div', { class: 'karte' });
-  kasten.append(h('h2', { style: 'margin-top:0', text: 'Was diese Sammlung abfragt' }));
+  // »Diese Sammlung« ist ein hinweisendes Fürwort ohne Bezug, wenn
+  // auf der Seite nicht steht, welche gemeint ist. Der Name steht
+  // zwar jetzt im Wähler darüber — aber eine Überschrift, die man
+  // beim Scrollen alleine liest, soll für sich verständlich sein.
+  kasten.append(h('h2', { style: 'margin-top:0',
+    text: `Was »${einstellungen.name || 'diese Sammlung'}« abfragt` }));
   kasten.append(h('p', { class: 'leise',
     text: 'Abgewählte Formgruppen werden abgeschaltet, nicht gelöscht — wer das '
         + 'Plus-que-parfait später wieder zuschaltet, findet seinen Lernstand vor.' }));

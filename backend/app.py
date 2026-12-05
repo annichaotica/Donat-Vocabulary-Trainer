@@ -664,13 +664,26 @@ def sammlungen_liste(request: Request = None, benutzer_id: int | None = None,
                (SELECT COUNT(*) FROM text t
                  WHERE t.sammlung_id = s.id AND t.geprueft = 0) AS offene_uebungen,
                (SELECT COUNT(*) FROM regel r
-                 WHERE r.sammlung_id = s.id AND r.geprueft = 0) AS offene_regeln
+                 WHERE r.sammlung_id = s.id AND r.geprueft = 0) AS offene_regeln,
+               -- An wen ist die eigene Sammlung freigegeben?
+               --
+               -- »Ich kam aus dem Griechischen und war auf einmal im
+               -- Spanisch für Kathi.« Das war keine fremde Sammlung,
+               -- sondern eine EIGENE, die für jemand anderen gepflegt
+               -- wird — und genau daran ist die Verwechslung
+               -- entstanden. Wer den Namen sieht, soll auch sehen, für
+               -- wen sie da ist.
+               --
+               -- Hier mit und nicht je Karte einzeln: dieselbe
+               -- Entscheidung wie bei den offenen Formen darüber.
+               (SELECT GROUP_CONCAT(b.name, ', ')
+                  FROM freigabe f2 JOIN benutzer b ON b.id = f2.benutzer_id
+                 WHERE f2.sammlung_id = s.id AND f2.benutzer_id <> ?)
+                 AS freigegeben_an
           FROM sammlung s
          WHERE s.besitzer_id = ?
             OR s.id IN (SELECT sammlung_id FROM freigabe WHERE benutzer_id = ?)
-         ORDER BY s.name""", (benutzer_id, benutzer_id, benutzer_id,
-                               benutzer_id, benutzer_id, benutzer_id,
-                               benutzer_id))
+         ORDER BY s.name""", (benutzer_id,) * 8)
     for z in reihen:
         z["farbe_wirksam"] = _farbe(z)
     return reihen
@@ -822,7 +835,11 @@ def besitz_uebertragen(sammlung_id: int, eingabe: BesitzUebertragen,
 def sammlung_einstellungen_lesen(sammlung_id: int, db: sqlite3.Connection = DB):
     _holen(db, "sammlung", sammlung_id)
     e = aufgaben.sammlung_einstellungen(db, sammlung_id)
-    e.pop("sammlung", None)
+    # Die ganze Zeile gehört nicht in eine Einstellungsauskunft — der
+    # NAME aber doch: die Karte, die diese Angaben zeigt, überschreibt
+    # sich damit. Vorher stand dort »Was diese Sammlung abfragt«, ein
+    # hinweisendes Fürwort ohne Bezug auf der Seite.
+    e["name"] = (e.pop("sammlung", None) or {}).get("name")
     return e
 
 

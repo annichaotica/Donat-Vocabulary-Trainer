@@ -73,6 +73,12 @@ async function darstellungAnwenden() {
   } catch { darstellungSetzen(null); }
 }
 
+// Die Einstellungen können die Sammlung wechseln, ohne die Seite zu
+// verlassen. Dann stimmen Name und Farbe in der Kopfzeile nicht mehr.
+// Ein Ereignis statt eines Imports: app.js lädt die Ansichten, ein
+// Import zurück wäre ein Kreis.
+document.addEventListener('sammlung-gewechselt', () => { kopfzeile(); });
+
 async function kopfzeile() {
   if (!zustand.benutzerId) { kopf.hidden = true; return; }
   kopf.hidden = false;

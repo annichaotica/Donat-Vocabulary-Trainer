@@ -340,3 +340,107 @@ def test_abgelaufener_zuspruch_verschwindet(klient, zwei):
                           params={"alle": True}).json()["fuer_mich"]
     finally:
         lernen.heute, zuspruch._heute = alt_h, alt_z
+
+
+def test_ein_geschenkter_joker_traegt_auch_ueber_den_monatswechsel(
+        klient, zwei, db_des_klienten):
+    """Am Monatsanfang verpuffte das Geschenk genau dann, wenn es half.
+
+    Der Joker galt »für den Monat, in dem er geschickt wurde«. Wer am
+    1. einen schickt, will aber die Fehltage vom 28., 29. und 30.
+    überbrücken — und die liegen im Vormonat.
+
+    Aufgefallen ist es nicht beim Lesen, sondern daran, dass zwei
+    Dependabot-PRs am 1.12.2026 rot wurden: beide am selben Test, und
+    einer von ihnen fasste nur eine docker-compose-Datei an. Ein
+    Fehlschlag, der vom Datum abhängt, zeigt auf den Code und nicht
+    auf den Test.
+    """
+    import lernen
+    import spiel
+    mutter, kind, _ = zwei
+    db = db_des_klienten
+
+    # Der Erste eines Monats. Die Lücke liegt dann im Vormonat.
+    erster = dt.date(2026, 12, 1)
+    alt_h, alt_s = lernen.heute, spiel._heute
+    lernen.heute = lambda: erster
+    spiel._heute = lambda: erster
+    try:
+        aufgaben = _aufgaben(db, 20)
+        for zurueck in (0, 4, 5, 6):
+            for a in aufgaben:
+                _antwort(db, a, kind["id"], erster - dt.timedelta(days=zurueck))
+        # Die drei Fehltage sind der 28., 29. und 30. November.
+        assert (erster - dt.timedelta(days=1)).month == 11
+
+        assert _spiel(klient, kind)["straehne"]["laufend"] == 1, "drei Fehltage"
+
+        klient.post("/api/zuspruch", json={
+            "von_id": mutter["id"], "an_id": kind["id"], "art": "joker"})
+        folge = _spiel(klient, kind)["straehne"]
+        assert folge["laufend"] == 4, folge
+        assert folge["joker_geschenkt"] == 1
+        assert folge["laengste"] == 4, folge
+    finally:
+        lernen.heute, spiel._heute = alt_h, alt_s
+
+
+def test_ein_alter_joker_traegt_nicht_mehr(klient, zwei, db_des_klienten):
+    """Ein Vorrat, der sich anhäuft, hebelt die Regel aus.
+
+    Die Monatsgrenze war die erste Antwort darauf und am Monatsanfang
+    die falsche. Begrenzt bleibt das Geschenk trotzdem — über seine
+    Geltungsdauer.
+    """
+    import lernen
+    import spiel
+    import zuspruch
+    mutter, kind, _ = zwei
+    db = db_des_klienten
+
+    klient.post("/api/zuspruch", json={
+        "von_id": mutter["id"], "an_id": kind["id"], "art": "joker"})
+    assert zuspruch.geschenkte_joker(db, kind["id"]) == 1
+
+    spaeter = dt.date.today() + dt.timedelta(
+        days=zuspruch.GESCHENK_GILT_TAGE + 1)
+    alt_h, alt_s = lernen.heute, spiel._heute
+    lernen.heute = lambda: spaeter
+    spiel._heute = lambda: spaeter
+    try:
+        assert zuspruch.geschenkte_joker(db, kind["id"]) == 0
+    finally:
+        lernen.heute, spiel._heute = alt_h, alt_s
+
+
+def test_der_vorrat_zaehlt_auch_im_vorwaertslauf(klient, zwei, db_des_klienten):
+    """Die Strähne wird zweimal gerechnet, und beide müssen sich einig sein.
+
+    Rückwärts entsteht die laufende, vorwärts die längste. Zählte der
+    Vorrat nur rückwärts, käme für dieselbe Strähne zweimal etwas
+    anderes heraus — und `max(laengste, laufend)` verdeckte es genau
+    so lange, bis die Strähne vorbei ist.
+
+    Darum hier eine VERGANGENE: vor zwei Wochen drei Tage gelernt,
+    drei Fehltage, dann noch ein Tag — und seitdem nichts. Die
+    laufende ist null; was der Joker trägt, kann nur der Vorwärtslauf
+    finden.
+    """
+    mutter, kind, _ = zwei
+    db = db_des_klienten
+    heute = dt.date.today()
+    aufgaben = _aufgaben(db, 20)
+    for zurueck in (14, 13, 12, 8):
+        for a in aufgaben:
+            _antwort(db, a, kind["id"], heute - dt.timedelta(days=zurueck))
+
+    vorher = _spiel(klient, kind)["straehne"]
+    assert vorher["laufend"] == 0
+    assert vorher["laengste"] == 3, vorher
+
+    klient.post("/api/zuspruch", json={
+        "von_id": mutter["id"], "an_id": kind["id"], "art": "joker"})
+    nachher = _spiel(klient, kind)["straehne"]
+    assert nachher["laufend"] == 0
+    assert nachher["laengste"] == 4, nachher

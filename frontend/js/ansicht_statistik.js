@@ -149,6 +149,7 @@ function teilZahlen(d) {
              ? 'Ein Fehltag ist dabei überbrückt'
              : `${g.straehne_joker.length} Fehltage sind dabei überbrückt`}`
           + ' — zwei im Monat trägt die Strähne mit, der dritte reißt sie.'
+          + ' Ein geschenkter Joker trägt einen weiteren, vier Wochen lang.'
         : ''),
     g.fast
       ? h('p', { class: 'leise', style: 'margin:.6rem 0 0',

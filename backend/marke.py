@@ -47,7 +47,7 @@ UNTERTITEL = os.environ.get(
 
 # Die Fassung. Stand hier einmal im FastAPI-Aufruf und einmal im
 # CHANGELOG; zwei Orte für dieselbe Zahl laufen auseinander.
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 # Der Name des Abbilds auf ghcr.io, klein geschrieben.
 ABBILD = NAME.lower()

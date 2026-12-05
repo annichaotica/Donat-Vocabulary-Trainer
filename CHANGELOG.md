@@ -14,7 +14,11 @@ Eintrag wiederfindet.
 
 ---
 
-## Unveröffentlicht
+## 0.2.0 — 5.12.2026
+
+Fünf Änderungen und zwei Abhängigkeitsrunden. Die wichtigste ist
+nicht die auffälligste: ein geschenkter Joker verpuffte an jedem
+Monatsersten.
 
 ### Abhängigkeiten: fastapi 0.165, uvicorn 0.55, pydantic 2.14.4, httpx 0.29
 
@@ -137,16 +141,14 @@ Sammelimport und Übungsimport benutzen sie jetzt.
 
 ---
 
-## 0.1.0 — vorbereitet, noch nicht veröffentlicht
+## 0.1.0 — 20.11.2026
 
-Die erste benannte Fassung. Der Tag wird **nicht** gesetzt, bevor er
-ausdrücklich freigegeben ist; bis dahin steht hier nur, was zu ihr
-gehören würde.
+Die erste benannte Fassung, freigegeben am 20.11.2026.
 
 Die Fassungsnummer steht an einer Stelle: `VERSION` in
 [`backend/marke.py`](backend/marke.py). Von dort liest der
-FastAPI-Titel, die Auskunft unter `/api/zustand` und — nach dem Tag —
-die Marke des Abbilds.
+FastAPI-Titel, die Auskunft unter `/api/zustand` und die Marke des
+Abbilds.
 
 **Für Besuch vorbereitet**
 

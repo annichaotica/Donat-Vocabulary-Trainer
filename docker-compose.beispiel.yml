@@ -16,7 +16,7 @@ services:
   donat:
     # Die Fassung ausdrücklich nennen und nicht `neuste`: wer heute
     # etwas ausprobiert und morgen neu startet, soll dasselbe bekommen.
-    image: ghcr.io/annichaotica/donat:0.1.0
+    image: ghcr.io/annichaotica/donat:0.2.0
     container_name: donat
     restart: unless-stopped
     ports:

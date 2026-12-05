@@ -3,7 +3,8 @@
 
 import { api } from './api.js';
 import { h, leeren, meldung, lesbareSchrift } from './hilfen.js';
-import { zustand, merken, darstellungSetzen } from './zustand.js';
+import { zustand, merken, darstellungSetzen,
+         farbstimmungSetzen } from './zustand.js';
 import * as marke from './marke.js';
 import * as uebersicht from './ansicht_uebersicht.js';
 import * as lernansicht from './ansicht_lernen.js';
@@ -55,7 +56,18 @@ function frischerInhalt() {
 }
 
 async function darstellungAnwenden() {
-  if (!zustand.benutzerId) { darstellungSetzen(null); return; }
+  if (!zustand.benutzerId) {
+    farbstimmungSetzen('vorgabe');
+    darstellungSetzen(null);
+    return;
+  }
+  // Erst die Farbstimmung, dann die Legasthenie: die Wahl sticht die
+  // Ableitung, und sonst flackerte beim Laden kurz der abgeleitete
+  // Grund auf, bevor der gewählte ihn ablöst.
+  try {
+    const e = await api.benutzerEinstellungen(zustand.benutzerId);
+    farbstimmungSetzen(e.farbstimmung);
+  } catch { farbstimmungSetzen('vorgabe'); }
   try {
     darstellungSetzen(await api.legasthenieLesen(zustand.benutzerId));
   } catch { darstellungSetzen(null); }

@@ -4,7 +4,8 @@
 import { api } from './api.js';
 import { datumText, h, leeren, meldung, zahl, tun } from './hilfen.js';
 import { stammdaten } from './stammdaten.js';
-import { zustand, darstellungSetzen } from './zustand.js';
+import { zustand, darstellungSetzen,
+         farbstimmungSetzen } from './zustand.js';
 
 /** Eine einzelne Karte neu zeichnen — nicht die ganze Seite.
  *
@@ -66,6 +67,7 @@ export async function zeichnen(behaelter) {
   }
   if (zustand.sammlungId) el.append(await teilZugriff(behaelter));
   el.append(await teilLernen(behaelter));
+  el.append(await teilDarstellung(behaelter));
   el.append(await teilLegasthenie(behaelter));
   el.append(await teilAussen(behaelter));
   el.append(await teilZugaenge(behaelter));
@@ -484,6 +486,74 @@ async function teilSammlung(behaelter) {
 function wortartName(w) {
   return { verb: 'Verben', substantiv: 'Substantive', adjektiv: 'Adjektive' }[w] || w;
 }
+
+/* ----------------------------------------------------------- Darstellung */
+
+/** Die Farbstimmung — für alle, nicht nur im Legastheniemodus.
+ *
+ * »Wir brauchen dringend einen Pink-Modus.«
+ *
+ * Eine eigene Karte und nicht ein Posten im Legastheniemodus, obwohl
+ * der auch einen Hintergrund kennt: eine Farbe, die man mag, ist
+ * keine Hilfsmaßnahme. Wer Rosa will, soll nicht den Legastheniemodus
+ * einschalten müssen — und wer ihn braucht, soll seine Farbe nicht
+ * verlieren, wenn er ihn ausschaltet.
+ *
+ * Die Wahl sticht die Ableitung des Modus, dieselbe Regel wie bei
+ * Retention und Tagesdosis. Wer nichts wählt, behält »wie das Gerät«.
+ */
+async function teilDarstellung(behaelter) {
+  let e;
+  try {
+    e = await api.benutzerEinstellungen(zustand.benutzerId);
+  } catch { return h('div', {}); }
+
+  const kasten = h('div', { class: 'karte' });
+  kasten.append(h('h2', { style: 'margin-top:0', text: 'Darstellung' }));
+
+  const wahl = h('select', {});
+  for (const [wert, text] of [
+    ['vorgabe', 'Wie das Gerät — hell oder dunkel'],
+    ['creme', 'Creme — warm und gedämpft'],
+    ['hell', 'Hell — höchster Kontrast'],
+    ['dunkel', 'Dunkel'],
+    ['rosa', 'Rosa'],
+  ]) wahl.append(h('option', { value: wert, text }));
+  wahl.value = e.farbstimmung || 'vorgabe';
+
+  // Sofort sichtbar, noch vor dem Speichern: eine Farbe sucht man
+  // sich aus, indem man sie ansieht, nicht indem man sie sich
+  // vorstellt. Gespeichert wird trotzdem erst auf Knopfdruck — sonst
+  // bliebe ein Durchprobieren als letzte Wahl stehen.
+  wahl.addEventListener('change', () => farbstimmungSetzen(wahl.value));
+
+  kasten.append(h('div', { class: 'regler' },
+    h('label', { text: 'Farben' }), h('span', {}), wahl, h('span', {})));
+  kasten.append(h('p', { class: 'leise',
+    text: 'Gilt für dich, nicht für die anderen Profile. Der '
+        + 'Legastheniemodus schlägt einen ruhigen Grund vor — eine '
+        + 'Wahl hier gilt dann trotzdem.' }));
+
+  kasten.append(h('div', { class: 'frage-werkzeuge', style: 'margin-top:.6rem' },
+    h('button', {
+      class: 'wichtig',
+      onclick: async () => {
+        try {
+          await api.benutzerAendern(zustand.benutzerId,
+                                    { farbstimmung: wahl.value });
+          meldung('Gespeichert.');
+        } catch (fehler) { meldung(fehler.message, 'fehler'); }
+      },
+    }, 'Farben speichern'),
+    h('button', {
+      onclick: () => {
+        wahl.value = e.farbstimmung || 'vorgabe';
+        farbstimmungSetzen(wahl.value);
+      },
+    }, 'Verwerfen')));
+  return kasten;
+}
+
 
 /* --------------------------------------------------------- Lernverhalten */
 

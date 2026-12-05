@@ -102,6 +102,40 @@
   --grund: #ffffff; --grund-2: #ffffff; --grund-3: #f1f1f1;
   --text: #1a1a1a; --leise: #585858; --rand: #d9d9d9; --rand-stark: #b8b8b8;
 }
+/* Rosa. Gewünscht, und darum gebaut — aber nicht auf Kosten des Lesens.
+ *
+ * Zwei Fallen stecken in einer rosa Oberfläche, und beide sind
+ * vermieden:
+ *
+ * Die SCHRIFT darf nicht schwarz bleiben. Reines Schwarz auf Rosa
+ * sieht aus, als hätte jemand eine Folie über eine fremde Seite
+ * gelegt. --text ist ein sehr dunkles Pflaumenton, der zur Fläche
+ * gehört und trotzdem 14,98 gegen den Grund trägt.
+ *
+ * Der AKZENT darf nicht rosa sein. Ein rosa Knopf auf rosa Grund
+ * verschwindet; das ist der Fehler, an dem die meisten bunten
+ * Oberflächen scheitern. Hier ist er ein tiefes Beerenrot — dieselbe
+ * Farbfamilie, aber weit genug weg: 6,92 gegen den Kartengrund und
+ * 7,14 für die Schrift darauf.
+ *
+ * Nachgerechnet, nicht geschätzt. Die schwächste Paarung ist
+ * »richtig« auf seinem Grund mit 5,48; alles Übrige liegt darüber.
+ * Die Haarlinie (--rand-stark auf --grund-2) liegt bei 1,91 und damit
+ * genau dort, wo sie in allen anderen Stimmungen auch liegt
+ * (1,89 bis 2,07) — sie ist eine Kante, kein Text.
+ */
+:root[data-grund="rosa"] {
+  color-scheme: light;
+  --grund: #fdf1f6; --grund-2: #fffafc; --grund-3: #f7e2ec;
+  --text: #2b1a23; --leise: #6d4a5a;
+  --rand: #eed2df; --rand-stark: #d7adc0;
+  --akzent: #9c2b63; --akzent-grund: #fbe2ee; --auf-akzent: #ffffff;
+  --auf-falsch: #ffffff;
+  --richtig: #2a6a4a; --richtig-grund: #e2f0e8;
+  --fast: #7d560f; --fast-grund: #f9eed7;
+  --falsch: #9c2118; --falsch-grund: #fbe0dd;
+}
+
 :root[data-grund="dunkel"] {
   color-scheme: dark;
   --grund: #131619; --grund-2: #1d2024; --grund-3: #262a2f;

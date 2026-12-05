@@ -1001,3 +1001,121 @@ def test_die_kapitelbeschriftung_steht_an_einer_stelle():
         quelle = pathlib.Path("frontend/js") / datei
         text = quelle.read_text()
         assert "kapitelname" in text, f"{datei} beschriftet Kapitel selbst"
+
+
+def _farbe_zu_zahlen(wert: str) -> tuple[int, int, int]:
+    wert = wert.strip().lstrip("#")
+    if len(wert) == 3:
+        wert = "".join(z * 2 for z in wert)
+    return tuple(int(wert[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _helligkeit(farbe: str) -> float:
+    """Relative Leuchtdichte nach WCAG."""
+    teile = []
+    for wert in _farbe_zu_zahlen(farbe):
+        v = wert / 255
+        teile.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * teile[0] + 0.7152 * teile[1] + 0.0722 * teile[2]
+
+
+def _kontrast(a: str, b: str) -> float:
+    hell, dunkel = sorted((_helligkeit(a), _helligkeit(b)), reverse=True)
+    return (hell + 0.05) / (dunkel + 0.05)
+
+
+def _paletten() -> dict[str, dict[str, str]]:
+    """Alle Farbstimmungen, je über die Vorgabe gelegt.
+
+    Eine Stimmung überschreibt nur, was sie ändert — »creme« etwa
+    bringt keine eigene Fehlerfarbe mit. Geprüft werden muss deshalb
+    das ERGEBNIS, nicht der Block.
+    """
+    import pathlib
+    import re
+
+    text = re.sub(r"/\*.*?\*/", "",
+                  pathlib.Path("frontend/css/stil.css").read_text(), flags=re.S)
+
+    def block(muster):
+        treffer = re.search(muster + r"\s*\{(.*?)\n\}", text, re.S)
+        if not treffer:
+            return {}
+        return dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,8})\s*;",
+                               treffer.group(1)))
+
+    vorgabe = block(r":root")
+    alle = {"Vorgabe (hell)": dict(vorgabe),
+            "Systemdunkel": {**vorgabe, **block(r":root:not\(\[data-grund\]\)")}}
+    for name in re.findall(r':root\[data-grund="([a-z]+)"\]', text):
+        alle[name] = {**vorgabe,
+                      **block(r':root\[data-grund="%s"\]' % name)}
+    return alle
+
+
+# Was auf was stehen muss. Schrift braucht 4,5:1 — das ist die Latte
+# für Fließtext, und in einem Lernwerkzeug ist alles Fließtext.
+LESBAR = [
+    ("--text", "--grund"), ("--text", "--grund-2"), ("--text", "--grund-3"),
+    ("--leise", "--grund"), ("--leise", "--grund-2"),
+    ("--akzent", "--grund-2"), ("--auf-akzent", "--akzent"),
+    ("--richtig", "--richtig-grund"), ("--fast", "--fast-grund"),
+    ("--falsch", "--falsch-grund"),
+    ("--text", "--richtig-grund"), ("--text", "--fast-grund"),
+    ("--text", "--falsch-grund"),
+]
+
+
+def test_jede_farbstimmung_ist_lesbar():
+    """Eine Farbe, die man mag, muss man auch lesen können.
+
+    Anlass war »wir brauchen dringend einen Pink-Modus« — und genau
+    dort lauern zwei Fallen: schwarze Schrift, die auf einer getönten
+    Fläche wie aufgeklebt wirkt, und ein Akzent aus derselben
+    Farbfamilie wie der Grund, der darin verschwindet.
+
+    Geprüft wird nicht die neue Stimmung, sondern JEDE — und jede
+    künftige dazu. Eine Stimmung überschreibt nur, was sie ändert;
+    wer `--grund` aufhellt und `--falsch-grund` vergisst, bekommt es
+    hier gesagt und nicht erst von jemandem, der nichts mehr erkennt.
+    """
+    schlecht = []
+    for name, palette in _paletten().items():
+        for vorn, hinten in LESBAR:
+            if vorn not in palette or hinten not in palette:
+                schlecht.append(f"{name}: {vorn} oder {hinten} fehlt ganz")
+                continue
+            wert = _kontrast(palette[vorn], palette[hinten])
+            if wert < 4.5:
+                schlecht.append(f"{name}: {vorn} auf {hinten} nur "
+                                f"{wert:.2f}:1 (nötig 4,5)")
+    assert not schlecht, "Zu schwacher Kontrast:\n  " + "\n  ".join(schlecht)
+
+
+def test_die_farbstimmung_haengt_nicht_am_legastheniemodus():
+    """»Eine Farbe, die man mag, ist keine Hilfsmaßnahme.«
+
+    Beides schreibt auf `data-grund`: die eigene Wahl und der
+    Legastheniemodus, der einen ruhigen Grund ableitet. Die Regel ist
+    dieselbe wie bei Retention und Tagesdosis — eine ausdrückliche
+    Wahl sticht die Ableitung. Wer Rosa eingestellt hat, behält Rosa,
+    auch wenn der Modus Creme vorschlüge, und verliert es nicht, wenn
+    er den Modus ausschaltet.
+    """
+    import pathlib
+
+    quelle = pathlib.Path("frontend/js/zustand.js").read_text()
+    assert "export function farbstimmungSetzen" in quelle
+    # Das Attribut wird an EINER Stelle gesetzt, sonst laufen die
+    # beiden Schreiber auseinander.
+    assert quelle.count("setAttribute('data-grund'") == 1, \
+        "data-grund wird an mehreren Stellen gesetzt"
+    anfang = quelle.index("function grundAnlegen(")
+    rumpf = quelle[anfang:anfang + quelle[anfang:].index("\n}\n")]
+    # Auf die REIHENFOLGE kommt es an, nicht auf das Vorkommen. Die
+    # erste Fassung dieses Tests prüfte nur, ob »gewaehlt ||« dasteht —
+    # und blieb grün, als die Gegenprobe die beiden Seiten vertauschte.
+    # Ein Test, den die Gegenprobe nicht bricht, beweist nichts.
+    assert "gewaehlt || ausLegasthenie" in rumpf, (
+        "Die Wahl muss VOR der Ableitung stehen — sonst überschreibt der "
+        "Legastheniemodus eine ausdrücklich gewählte Farbe.")

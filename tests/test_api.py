@@ -1148,3 +1148,48 @@ def test_formen_stehen_nach_zeitform_nicht_nach_person(klient):
     assert reihe == ["γράφω", "γράφεις", "γράφουμε",    # Präsens komplett
                      "έγραψα", "έγραψες",               # dann Aorist
                      "θα γράψω"], reihe                 # dann Futur
+
+
+def test_die_farbstimmung_laesst_sich_waehlen_und_zuruecknehmen(klient):
+    """»Wir brauchen dringend einen Pink-Modus.«
+
+    Eine eigene Einstellung, nicht ein Posten im Legastheniemodus:
+    eine Farbe, die man mag, ist keine Hilfsmaßnahme. Wer Rosa will,
+    soll nicht den Modus einschalten müssen.
+    """
+    b, _s = _aufbau(klient)
+    stand = lambda: klient.get(f"/api/benutzer/{b['id']}/einstellungen").json()
+
+    assert stand()["farbstimmung"] == "vorgabe"
+
+    klient.patch(f"/api/benutzer/{b['id']}", json={"farbstimmung": "rosa"})
+    assert stand()["farbstimmung"] == "rosa"
+
+    # Und zurück: ein Schalter, der nur in eine Richtung geht, ist keiner.
+    klient.patch(f"/api/benutzer/{b['id']}", json={"farbstimmung": "vorgabe"})
+    assert stand()["farbstimmung"] == "vorgabe"
+
+
+def test_eine_erfundene_farbstimmung_wird_abgewiesen(klient):
+    """Sonst stünde ein Attribut in der Seite, zu dem es keine Palette
+    gibt — und die Oberfläche sähe aus wie ohne Einstellung, ohne dass
+    jemand sagen könnte, warum."""
+    b, _s = _aufbau(klient)
+    a = klient.patch(f"/api/benutzer/{b['id']}", json={"farbstimmung": "neon"})
+    assert a.status_code == 422
+
+
+def test_die_farbstimmung_ueberlebt_den_legastheniemodus(klient):
+    b, _s = _aufbau(klient)
+    klient.patch(f"/api/benutzer/{b['id']}", json={"farbstimmung": "rosa"})
+    klient.put(f"/api/benutzer/{b['id']}/legasthenie",
+               json={"aktiv": True, "hintergrund": "creme"})
+    e = klient.get(f"/api/benutzer/{b['id']}/einstellungen").json()
+    # Beides steht nebeneinander im Bestand; welches gewinnt, entscheidet
+    # die Oberfläche (zustand.js) — und zwar zugunsten der Wahl.
+    assert e["farbstimmung"] == "rosa"
+    assert e["legasthenie"]["hintergrund"] == "creme"
+
+    klient.put(f"/api/benutzer/{b['id']}/legasthenie", json={"aktiv": False})
+    assert klient.get(f"/api/benutzer/{b['id']}/einstellungen"
+                      ).json()["farbstimmung"] == "rosa"

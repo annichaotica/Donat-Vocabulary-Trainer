@@ -49,6 +49,18 @@ class BenutzerAendern(BaseModel):
     beschriftung: Literal["fach", "einfach", "beides"] | None = None
     # Lateinische Tasten in die Zielschrift umsetzen (Griechisch).
     tastatur_umschrift: bool | None = None
+    # Die Farbstimmung der Oberfläche.
+    #
+    # BEWUSST NICHT im Legastheniemodus, obwohl der auch einen
+    # Hintergrund setzt: eine Farbe, die man mag, ist keine
+    # Hilfsmaßnahme. Wer Rosa will, soll nicht erst den
+    # Legastheniemodus einschalten müssen — und wer ihn braucht, soll
+    # seine Farbe nicht verlieren, wenn er ihn ausschaltet.
+    #
+    # »vorgabe« heißt: der Oberfläche die Entscheidung lassen, also
+    # hell oder dunkel nach Einstellung des Geräts.
+    farbstimmung: Literal["vorgabe", "creme", "hell",
+                          "dunkel", "rosa"] | None = None
     # Nach einer sauber richtigen Antwort von selbst weiterspringen.
     # Spart den zweiten Tipp je Aufgabe — gilt aber NUR bei »richtig«
     # ohne Tipp und ohne nachgesehenes Wort: überall sonst steht in der

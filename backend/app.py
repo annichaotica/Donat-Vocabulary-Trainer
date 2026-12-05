@@ -542,6 +542,8 @@ def benutzer_aendern(benutzer_id: int, eingabe: BenutzerAendern,
         e["tastatur_umschrift"] = eingabe.tastatur_umschrift
     if eingabe.weiterspringen is not None:
         e["weiterspringen"] = eingabe.weiterspringen
+    if eingabe.farbstimmung is not None:
+        e["farbstimmung"] = eingabe.farbstimmung
     db.execute("UPDATE benutzer SET einstellungen = ? WHERE id = ?",
                (dbm.j_schreiben(e), benutzer_id))
     return _holen(db, "benutzer", benutzer_id)

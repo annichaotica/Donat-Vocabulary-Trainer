@@ -181,6 +181,9 @@ def benutzer_einstellungen(db: sqlite3.Connection, benutzer_id: int) -> dict:
         # Voreingestellt AUS: eine Seite, die sich von allein bewegt,
         # muss man wollen.
         "weiterspringen": bool(e.get("weiterspringen", False)),
+        # Die gewählte Farbstimmung — unabhängig vom Legastheniemodus.
+        # »vorgabe« heißt: hell oder dunkel nach Gerät.
+        "farbstimmung": e.get("farbstimmung") or "vorgabe",
     }
 
 

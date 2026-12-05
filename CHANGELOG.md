@@ -16,6 +16,39 @@ Eintrag wiederfindet.
 
 ## Unveröffentlicht
 
+### Rosa — und die Farbe gehört nicht mehr dem Legastheniemodus
+
+»Wir brauchen dringend einen Pink-Modus.« Gibt es: **Einstellungen →
+Darstellung → Farben**. Fünf Stimmungen, und die Wahl gilt je Profil.
+
+Dabei ist eine Verwechslung aufgefallen, die vorher niemandem im Weg
+stand: Der Hintergrund war bisher ein **Posten des
+Legastheniemodus**. Wer Rosa wollte, hätte den Modus einschalten
+müssen — und wer ihn braucht, hätte seine Farbe verloren, sobald er
+ihn ausschaltet. Eine Farbe, die man mag, ist aber keine
+Hilfsmaßnahme.
+
+Die Farbstimmung ist deshalb jetzt eine eigene Einstellung. Beide
+schreiben weiter auf dieselbe Stelle, und die Regel dazwischen ist
+dieselbe wie bei Retention und Tagesdosis: **eine ausdrückliche Wahl
+sticht die Ableitung.** Der Modus schlägt einen ruhigen Grund vor; wer
+selbst gewählt hat, behält seine Wahl — auch über das Aus- und
+Einschalten hinweg.
+
+Die Farbe wechselt schon beim Auswählen, gespeichert wird erst auf
+Knopfdruck: eine Farbe sucht man sich aus, indem man sie ansieht.
+
+**Nachgerechnet, nicht geschätzt.** Zwei Fallen stecken in einer rosa
+Oberfläche, und beide sind vermieden: die Schrift ist kein reines
+Schwarz (sondern ein sehr dunkles Pflaumenton, der zur Fläche gehört),
+und der Akzent ist kein Rosa (sondern ein tiefes Beerenrot — ein rosa
+Knopf auf rosa Grund verschwindet). Der schwächste Kontrast der neuen
+Stimmung liegt bei **5,48:1**, nötig sind 4,5.
+
+Geprüft wird das jetzt für **alle** Stimmungen und jede künftige dazu:
+ein Test legt jede Palette über die Vorgabe und rechnet dreizehn
+Paarungen durch. Die sechs vorhandenen liegen zwischen 5,45 und 9,20.
+
 ### Kurspakete: eine Handlung statt fünf
 
 `POST /api/sammlungen/{id}/paket` nimmt ein ZIP mit Vokabeln,

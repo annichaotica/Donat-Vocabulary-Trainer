@@ -299,20 +299,37 @@ def verdopplungstage(db: sqlite3.Connection, benutzer_id: int) -> set[str]:
         (benutzer_id,))}
 
 
-def geschenkte_joker(db: sqlite3.Connection,
-                     benutzer_id: int) -> dict[str, int]:
-    """Zusätzliche Fehltage je Kalendermonat.
+# Wie lange ein geschenkter Joker gilt.
+#
+# Vier Wochen, und nicht »der Kalendermonat«. Der Monat war die erste
+# Antwort und am Monatsanfang die falsche: wer am 1. einen Joker
+# schickt, will die Fehltage vom 28., 29. und 30. überbrücken — und
+# die liegen im Vormonat, wo das Geschenk nicht zählte. Nachgemessen
+# am 1.12.2026: Strähne 1 ohne Joker, Strähne 1 mit Geschenk. An
+# jedem Ersten, Zweiten und Dritten verpuffte das Geschenk also genau
+# dann, wenn es gebraucht wurde.
+#
+# Unbegrenzt darf es trotzdem nicht gelten: ein Vorrat, der sich
+# anhäuft, hebelt die Regel aus, und dann trägt die Strähne
+# irgendwann alles. Vier Wochen sind ungefähr der Zeitraum, den die
+# Monatsregel auch abdeckt — nur ohne die Kante dazwischen.
+GESCHENK_GILT_TAGE = 28
 
-    Ein geschenkter Joker gilt für den Monat, in dem er geschickt
-    wurde. Nicht »bis er gebraucht wird«: ein Vorrat, der sich
-    anhäuft, hebelt die Regel aus, und dann trägt die Strähne
-    irgendwann alles.
+
+def geschenkte_joker(db: sqlite3.Connection, benutzer_id: int) -> int:
+    """Wie viele geschenkte Joker gerade tragen.
+
+    Eine Zahl, kein Kalender: das Geschenk gilt für die laufende
+    Strähne, egal in welchem Monat deren Fehltage liegen. Die
+    AUTOMATISCHEN Joker bleiben monatsgebunden — »zwei im Monat trägt
+    die Strähne mit« ist eine Fairnessregel und soll es bleiben. Ein
+    Geschenk ist dagegen eine ausdrückliche Handlung eines anderen
+    Menschen, und die richtet sich nicht nach dem Kalender.
     """
-    je_monat: dict[str, int] = {}
-    for z in dbm.zeilen(db, """
-            SELECT substr(angelegt, 1, 7) AS monat, COUNT(*) AS n
-              FROM zuspruch
-             WHERE an_id = ? AND art = 'joker'
-             GROUP BY monat""", (benutzer_id,)):
-        je_monat[z["monat"]] = z["n"]
-    return je_monat
+    import lernen as lernmodul
+    grenze = (lernmodul.heute()
+              - dt.timedelta(days=GESCHENK_GILT_TAGE)).isoformat()
+    return dbm.wert(db, """SELECT COUNT(*) FROM zuspruch
+                            WHERE an_id = ? AND art = 'joker'
+                              AND substr(angelegt, 1, 10) >= ?""",
+                    (benutzer_id, grenze)) or 0

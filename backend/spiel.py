@@ -163,19 +163,32 @@ def straehne(db: sqlite3.Connection, benutzer_id: int,
     heute = _heute()
     heute_text = heute.isoformat()
 
-    # Geschenkte Joker heben die Zahl der Fehltage, die eine Strähne
-    # trägt — für den Monat, in dem sie geschickt wurden. Sie schreiben
-    # KEINEN Lerntag ins Protokoll: der Zuspruch ändert nicht, was
-    # geschehen ist, nur wie es gezählt wird.
+    # Zwei Töpfe, und sie zählen verschieden.
+    #
+    # Die AUTOMATISCHEN Joker gelten je Kalendermonat: »zwei im Monat
+    # trägt die Strähne mit« ist eine Fairnessregel, und die hängt am
+    # Kalender.
+    #
+    # GESCHENKTE sind ein Vorrat ohne Monatsgrenze. Sie hing hier
+    # einmal auch am Kalender und war am Monatsanfang die falsche
+    # Antwort: wer am 1. einen Joker schickt, will die Fehltage vom
+    # 28., 29. und 30. überbrücken, und die liegen im Vormonat. Ein
+    # Geschenk richtet sich nicht nach dem Kalender, sondern nach der
+    # Strähne, für die es gedacht ist. Begrenzt ist es trotzdem — über
+    # die Geltungsdauer in `zuspruch`, nicht über den Monat.
+    #
+    # Beide schreiben KEINEN Lerntag ins Protokoll: der Zuspruch
+    # ändert nicht, was geschehen ist, nur wie es gezählt wird.
     geschenkt = zuspruchmodul.geschenkte_joker(db, benutzer_id)
 
     def erlaubt(monat: str) -> int:
-        return TAGE_JOKER + geschenkt.get(monat, 0)
+        """Nur die automatischen. Das Geschenk kommt aus dem Vorrat."""
+        return TAGE_JOKER
 
     if not tage:
         return {"laufend": 0, "laengste": 0, "ziel": ziel,
-                "joker_frei": erlaubt(heute_text[:7]),
-                "joker_geschenkt": geschenkt.get(heute_text[:7], 0),
+                "joker_frei": TAGE_JOKER + geschenkt,
+                "joker_geschenkt": geschenkt,
                 "joker_benutzt": [], "heute_geschafft": False}
 
     # Nur für heute ist bekannt, ob überhaupt noch etwas offen war.
@@ -192,6 +205,7 @@ def straehne(db: sqlite3.Connection, benutzer_id: int,
     # --- rückwärts: die laufende Strähne
     laufend = 0
     joker: dict[str, int] = {}
+    aus_vorrat = 0
     geschuetzt: list[str] = []
     tag = heute
     while tag >= erster:
@@ -205,8 +219,15 @@ def straehne(db: sqlite3.Connection, benutzer_id: int,
             # Kein Joker, solange die Strähne noch nicht angefangen hat:
             # sonst verbrennt ein Rückblick auf zwei faule Tage die
             # Freitage für eine Strähne, die es gar nicht gibt.
+            #
+            # Erst der Monatstopf, dann der Vorrat: ein Geschenk soll
+            # das letzte Mittel sein und nicht die zwei Freitage
+            # ersetzen, die ohnehin zustehen.
             if laufend and joker.get(monat, 0) < erlaubt(monat):
                 joker[monat] = joker.get(monat, 0) + 1
+                geschuetzt.append(text)
+            elif laufend and aus_vorrat < geschenkt:
+                aus_vorrat += 1
                 geschuetzt.append(text)
             else:
                 break
@@ -223,6 +244,7 @@ def straehne(db: sqlite3.Connection, benutzer_id: int,
     laengste = 0
     lauf = 0
     joker_lauf: dict[str, int] = {}
+    vorrat_lauf = 0
     tag = erster
     while tag <= heute:
         text = tag.isoformat()
@@ -233,18 +255,23 @@ def straehne(db: sqlite3.Connection, benutzer_id: int,
             monat = text[:7]
             if lauf and joker_lauf.get(monat, 0) < erlaubt(monat):
                 joker_lauf[monat] = joker_lauf.get(monat, 0) + 1
+            elif lauf and vorrat_lauf < geschenkt:
+                vorrat_lauf += 1
             else:
                 lauf = 0
                 joker_lauf = {}
+                vorrat_lauf = 0
         tag += dt.timedelta(days=1)
 
     return {
         "laufend": laufend,
         "laengste": max(laengste, laufend),
         "ziel": ziel,
-        "joker_frei": max(0, erlaubt(heute_text[:7])
-                            - joker.get(heute_text[:7], 0)),
-        "joker_geschenkt": geschenkt.get(heute_text[:7], 0),
+        # Was heute noch trägt: der Rest des Monatstopfs plus der
+        # ungenutzte Vorrat.
+        "joker_frei": (max(0, TAGE_JOKER - joker.get(heute_text[:7], 0))
+                       + max(0, geschenkt - aus_vorrat)),
+        "joker_geschenkt": geschenkt,
         # Welche Tage der Joker getragen hat — damit die Anzeige nicht
         # behaupten muss, an diesen Tagen wäre gelernt worden.
         "joker_benutzt": sorted(geschuetzt),

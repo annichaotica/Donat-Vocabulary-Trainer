@@ -16,6 +16,32 @@ Eintrag wiederfindet.
 
 ## Unveröffentlicht
 
+### Ein geschenkter Joker trägt jetzt auch über den Monatswechsel
+
+Er galt »für den Monat, in dem er geschickt wurde«. Wer am Ersten
+einen schickt, will aber die Fehltage vom 28., 29. und 30.
+überbrücken — und die liegen im Vormonat, wo er nicht zählte. An
+jedem 1., 2. und 3. verpuffte das Geschenk also genau dann, wenn es
+gebraucht wurde: Strähne gerissen, Joker geschickt, nichts passiert.
+
+**Gefunden hat es nicht das Lesen**, sondern zwei Dependabot-PRs, die
+am 1.12. rot wurden — beide am selben Test, und einer von ihnen
+fasste nur eine `docker-compose.yml` an. Ein Fehlschlag, der vom
+Datum abhängt, zeigt auf den Code und nicht auf den Test.
+
+Jetzt zwei Töpfe, die verschieden zählen:
+
+- Die **automatischen** Joker bleiben monatsgebunden. »Zwei im Monat
+  trägt die Strähne mit« ist eine Fairnessregel und hängt am Kalender.
+- Ein **Geschenk** ist eine ausdrückliche Handlung eines anderen
+  Menschen und richtet sich nicht nach dem Kalender. Es trägt die
+  laufende Strähne, egal in welchem Monat deren Fehltage liegen —
+  **vier Wochen lang**. Unbegrenzt darf es nicht gelten: ein Vorrat,
+  der sich anhäuft, hebelt die Regel aus.
+
+Erst der Monatstopf, dann das Geschenk: es soll das letzte Mittel
+sein und nicht die zwei Freitage ersetzen, die ohnehin zustehen.
+
 ### Rosa — und die Farbe gehört nicht mehr dem Legastheniemodus
 
 »Wir brauchen dringend einen Pink-Modus.« Gibt es: **Einstellungen →

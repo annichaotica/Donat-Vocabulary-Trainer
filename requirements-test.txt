@@ -7,4 +7,4 @@
 # nicht mit. Ohne diese Datei kann ein frischer Klon die Tests nicht
 # laufen lassen, obwohl die README es so beschreibt.
 pytest==9.2.0
-httpx==0.28.1
+httpx==0.29.0

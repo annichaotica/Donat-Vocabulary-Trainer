@@ -1119,3 +1119,92 @@ def test_die_farbstimmung_haengt_nicht_am_legastheniemodus():
     assert "gewaehlt || ausLegasthenie" in rumpf, (
         "Die Wahl muss VOR der Ableitung stehen — sonst überschreibt der "
         "Legastheniemodus eine ausdrücklich gewählte Farbe.")
+
+
+def test_die_einstellungen_nennen_die_sammlung_und_lassen_sie_wechseln():
+    """»Die Wahl, in welchem Lehrwerk man sich befindet, ist uneindeutig.«
+
+    »Ich kam aus dem Griechischen und war auf einmal im Spanisch für
+    Kathi.« Drei Dinge trafen zusammen: die Sammlung wird im Browser
+    GEMERKT und kann von vorgestern sein; die Karten sagten »diese
+    Sammlung«, ein hinweisendes Fürwort ohne Bezug auf der Seite; und
+    wechseln ließ sie sich nur über die Übersicht.
+    """
+    import pathlib
+
+    import re
+
+    quelle = pathlib.Path("frontend/js/ansicht_einstellungen.js").read_text()
+    # Ohne Kommentare: die alte Überschrift wird dort ZITIERT, und ein
+    # Test, der über ein Zitat stolpert, prüft den Text und nicht den Code.
+    code = re.sub(r"/\*.*?\*/", "", quelle, flags=re.S)
+    code = re.sub(r"^\s*//.*$", "", code, flags=re.M)
+    assert "function teilWahl(" in quelle, "Kein Wähler in den Einstellungen"
+    # Der Wähler steht VOR den gebundenen Karten. Ein Wähler unter
+    # sechsundzwanzig Ankreuzfeldern beantwortet die Frage nicht, die
+    # man beim Hinsehen hat.
+    assert quelle.index("teilWahl(behaelter") < quelle.index("await gebundeneKarten("), \
+        "Der Wähler muss vor den sammlungsgebundenen Karten stehen"
+    # Die Überschrift nennt den Namen, nicht »diese Sammlung«.
+    assert "Was diese Sammlung abfragt" not in code, \
+        "»diese Sammlung« ist ein Fürwort ohne Bezug auf der Seite"
+    assert "einstellungen.name" in quelle
+    # Und die Lektion der alten Sammlung darf nicht mitwandern.
+    anfang = quelle.index("wahl.addEventListener('change'")
+    rumpf = quelle[anfang:anfang + quelle[anfang:].index("\n  });")]
+    assert "lektionId: null" in rumpf, (
+        "Beim Wechsel muss die Lektion mit — ihre Kennung gibt es in "
+        "der neuen Sammlung nicht.")
+
+
+def test_der_wechsel_laesst_die_profilgebundenen_karten_stehen():
+    """Ein Blick in ein anderes Lehrwerk darf kein Tagesziel löschen.
+
+    Drei Karten hängen an der Sammlung, der Rest am Profil. Nur die
+    drei werden neu gebaut. Dieselbe Lehre wie bei `karteErneuern`:
+    ein Neuaufbau des Ganzen nimmt mit, was woanders eingetippt und
+    noch nicht gespeichert war — ohne Nachfrage, ohne Meldung.
+    """
+    import pathlib
+
+    quelle = pathlib.Path("frontend/js/ansicht_einstellungen.js").read_text()
+    anfang = quelle.index("async function gebundeneKarten(")
+    rumpf = quelle[anfang:anfang + quelle[anfang:].index("\n}\n")]
+    # Genau die drei, und keine vierte.
+    for gebunden in ("teilLehrgang", "teilSammlung", "teilZugriff"):
+        assert gebunden in rumpf, f"{gebunden} gehört zur Sammlung"
+    for frei in ("teilLernen", "teilDarstellung", "teilLegasthenie",
+                 "teilAussen", "teilZugaenge", "teilOAuth"):
+        assert frei not in rumpf, (
+            f"{frei} hängt am Profil und darf beim Sammlungswechsel nicht "
+            f"neu gebaut werden — sonst ist Ungespeichertes weg.")
+    # Der Wechsel baut auch nicht die ganze Ansicht neu.
+    anfang_w = quelle.index("wahl.addEventListener('change'")
+    rumpf_w = quelle[anfang_w:anfang_w + quelle[anfang_w:].index("\n  });")]
+    assert "zeichnen(" not in rumpf_w, \
+        "Der Wechsel darf nicht die ganze Seite neu aufbauen"
+
+
+def test_die_kopfzeile_folgt_dem_sammlungswechsel():
+    """Name und Farbe oben müssen zur gewählten Sammlung passen.
+
+    Bisher wechselte die Sammlung immer zusammen mit einem Sprung in
+    eine andere Ansicht, und der Router baute die Kopfzeile dabei neu.
+    Ein Wechsel ohne Sprung hat diesen Mitläufer nicht.
+
+    Ein Ereignis und kein Import: app.js lädt die Ansichten, ein
+    Import zurück wäre ein Kreis.
+    """
+    import pathlib
+
+    ansicht = pathlib.Path("frontend/js/ansicht_einstellungen.js").read_text()
+    app = pathlib.Path("frontend/js/app.js").read_text()
+    assert "sammlung-gewechselt" in ansicht, "Niemand sagt es weiter"
+    assert "addEventListener('sammlung-gewechselt'" in app, \
+        "Niemand hört zu — die Kopfzeile bliebe auf der alten Sammlung stehen"
+    # Und die Ansicht holt sich die Kopfzeile nicht über einen Import
+    # zurück. Der erste Versuch dieses Tests suchte »import« hinter dem
+    # Zuhörer — und fiel über die dynamischen Importe des Routers, die
+    # mit der Sache nichts zu tun haben.
+    assert "./app.js" not in ansicht, \
+        "Ein Import von app.js in eine Ansicht wäre ein Kreis"

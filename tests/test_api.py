@@ -1193,3 +1193,55 @@ def test_die_farbstimmung_ueberlebt_den_legastheniemodus(klient):
     klient.put(f"/api/benutzer/{b['id']}/legasthenie", json={"aktiv": False})
     assert klient.get(f"/api/benutzer/{b['id']}/einstellungen"
                       ).json()["farbstimmung"] == "rosa"
+
+
+def test_die_sammlungsliste_sagt_an_wen_eine_eigene_sammlung_freigegeben_ist(klient):
+    """»Ich war auf einmal im Spanisch für Kathi.«
+
+    Das war keine fremde Sammlung, sondern eine EIGENE, die für jemand
+    anderen gepflegt wird — und genau daran ist die Verwechslung
+    entstanden. Wer den Namen sieht, soll auch sehen, für wen sie da
+    ist, und zwar in derselben Auskunft: ein zweiter Aufruf je Karte
+    machte die Übersicht nach Sammlungszahl langsamer.
+    """
+    a = klient.post("/api/benutzer", json={"name": "Annuschka"}).json()
+    k = klient.post("/api/benutzer", json={"name": "Kathi"}).json()
+    meine = klient.post("/api/sammlungen", json={
+        "besitzer_id": a["id"], "name": "Spanisch für Kathi",
+        "sprache": "es"}).json()
+    nur_meine = klient.post("/api/sammlungen", json={
+        "besitzer_id": a["id"], "name": "Griechisch", "sprache": "el"}).json()
+    kathis = klient.post("/api/sammlungen", json={
+        "besitzer_id": k["id"], "name": "Französisch", "sprache": "fr"}).json()
+    klient.put(f"/api/sammlungen/{meine['id']}/zugriff",
+               json={"benutzer_id": k["id"], "recht": "schreiben"})
+    klient.put(f"/api/sammlungen/{kathis['id']}/zugriff",
+               json={"benutzer_id": a["id"], "recht": "schreiben"})
+
+    liste = {s["id"]: s for s in klient.get(
+        "/api/sammlungen", params={"benutzer_id": a["id"]}).json()}
+    assert liste[meine["id"]]["freigegeben_an"] == "Kathi"
+    assert liste[meine["id"]]["eigen"] == 1
+    # Eine eigene Sammlung ohne Freigabe trägt nichts.
+    assert liste[nur_meine["id"]]["freigegeben_an"] is None
+    # Und bei einer FREMDEN steht nicht der eigene Name: das hieße
+    # »freigegeben an Annuschka« in Annuschkas eigener Liste, also
+    # eine Auskunft, die nur wiederholt, wer gerade hinsieht.
+    assert liste[kathis["id"]]["eigen"] == 0
+    assert liste[kathis["id"]]["freigegeben_an"] is None
+
+
+def test_die_einstellungen_einer_sammlung_nennen_ihren_namen(klient):
+    """Die Karte überschreibt sich damit.
+
+    Vorher stand dort »Was diese Sammlung abfragt« — ein hinweisendes
+    Fürwort, dessen Bezug auf der Seite nirgends stand. Die ganze
+    Zeile gehört nicht in eine Einstellungsauskunft, der Name doch.
+    """
+    _b, s = _aufbau(klient, name="Französisch, Grundwortschatz")
+    e = klient.get(f"/api/sammlungen/{s['id']}/einstellungen").json()
+    assert e["name"] == "Französisch, Grundwortschatz"
+    # Und nicht die ganze Zeile: besitzer_id und Einstellungs-JSON
+    # haben in dieser Auskunft nichts zu suchen.
+    assert "sammlung" not in e
+    assert "besitzer_id" not in e

@@ -1100,3 +1100,17 @@ input[type="file"] { max-width: 100%; }
 .termin.dringend { border-color: var(--fast); background: var(--fast-grund); }
 .termin.dringend .termin-lage { color: var(--fast); font-weight: 600; }
 .termin.dringend .zielbalken { background: var(--grund-2); }
+
+/* Der Punkt im Sammlungswähler der Einstellungen.
+   Dieselbe Farbe wie die Kante der Kopfzeile und der Punkt vor dem
+   Namen dort: wer in den Einstellungen nach oben sieht und wer in die
+   Kopfzeile sieht, soll dieselbe Auskunft bekommen. Etwas größer als
+   dort, weil er hier das Hauptkennzeichen ist und nicht die
+   Nebenbemerkung. */
+.sammlungspunkt {
+  flex: 0 0 auto;
+  width: .9rem; height: .9rem;
+  border-radius: 50%;
+  /* Ein hellgelber Punkt auf cremefarbenem Grund ist sonst keiner. */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
+}

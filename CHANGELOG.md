@@ -16,6 +16,27 @@ Eintrag wiederfindet.
 
 ## Unveröffentlicht
 
+### Abhängigkeiten: fastapi 0.165, uvicorn 0.55, pydantic 2.14.4, httpx 0.29
+
+Sieben der zwanzig Pakete im Abbild sind weitergezogen. `starlette`
+bleibt bei 1.10.0 — dort ist es festgenagelt, weil die Wache nach dem
+Pfad entscheidet (CVE-2026-48710).
+
+**In einem Stück, nicht in zweien.** Dependabot hatte dafür einen
+eigenen PR geöffnet, der nur `requirements.txt` anhob. Das ist zum
+zweiten Mal dieselbe Falle: der Prüflauf installiert aus
+`requirements.txt`, das Abbild aus `requirements.lock`. Ein PR, der
+nur die eine Datei anfasst, prüft also eine Fassung, die nie
+ausgeliefert wird. Der Lock ist deshalb hier mit erneuert — im
+Zielabbild, mit Prüfsummen, und danach einmal mit `--require-hashes`
+installiert, damit die Prüfsummen nicht nur daneben stehen.
+
+Die Prüfsumme des Basisabbilds `python:3.15-slim` ist mitgezogen.
+
+**Vermerk für später:** starlette warnt jetzt, dass `httpx` im
+TestClient abgekündigt ist und künftig `httpx2` verlangt. Das betrifft
+nur die Tests, noch nichts davon ist fällig.
+
 ### Ein geschenkter Joker trägt jetzt auch über den Monatswechsel
 
 Er galt »für den Monat, in dem er geschickt wurde«. Wer am Ersten
